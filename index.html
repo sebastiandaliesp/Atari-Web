@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Atari Web</title>
+    <title>Atari Web v1.2</title>
     <!-- Librería PeerJS para gestión de partidas Online gratis -->
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
@@ -73,7 +73,7 @@
         .setting-row input[type="range"] { accent-color: #66fcf1; cursor: pointer; }
         .setting-row select, .setting-row input[type="checkbox"] { accent-color: #66fcf1; padding: 4px; }
         .setting-row input[type="text"] {
-            background: #0b0c10; border: 1px solid #66fcf1; color: #fff; padding: 6px 10px; border-radius: 4px; font-weight: bold; width: 100%; text-align: center;
+            background: #0b0c10; border: 1px solid #66fcf1; color: #fff; padding: 8px 10px; border-radius: 4px; font-weight: bold; width: 100%; text-align: center; font-size: 20px; letter-spacing: 4px; text-transform: uppercase;
         }
 
         .controls-grid { font-size: 11px; background: #0b0c10; padding: 10px; border-radius: 5px; color: #aaa; line-height: 1.6; }
@@ -92,6 +92,7 @@
             #rotate-warning { display: flex; }
         }
 
+        /* ERGONOMÍA DE CONTROLES TÁCTILES MEJORADA */
         .touch-controls {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             pointer-events: none; z-index: 5; display: none;
@@ -101,22 +102,25 @@
         }
 
         .touch-btn {
-            position: absolute; background: rgba(31, 40, 51, 0.65);
+            position: absolute; background: rgba(31, 40, 51, 0.75);
             border: 2px solid #66fcf1; color: #66fcf1; border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
-            font-weight: bold; font-size: 22px; pointer-events: auto;
-            touch-action: manipulation;
+            font-weight: bold; font-size: 20px; pointer-events: auto;
+            touch-action: manipulation; box-shadow: 0 0 10px rgba(0,0,0,0.5);
         }
-        .touch-btn:active { background: rgba(102, 252, 241, 0.5); color: #0b0c10; }
+        .touch-btn:active { background: rgba(102, 252, 241, 0.6); color: #0b0c10; transform: scale(0.95); }
 
-        #t-left { bottom: 20px; left: 15px; width: 65px; height: 65px; }
-        #t-right { bottom: 20px; left: 90px; width: 65px; height: 65px; }
-        #t-up { bottom: 95px; left: 52px; width: 65px; height: 65px; }
-        #t-down { bottom: 20px; left: 165px; width: 58px; height: 58px; font-size: 15px; }
+        /* Cruceta Izquierda (D-Pad Movimiento) */
+        #t-left  { bottom: 30px; left: 15px; width: 60px; height: 60px; }
+        #t-right { bottom: 30px; left: 135px; width: 60px; height: 60px; }
+        #t-up    { bottom: 90px; left: 75px; width: 60px; height: 60px; }
+        #t-down  { bottom: 25px; left: 75px; width: 55px; height: 55px; font-size: 14px; }
         
-        #t-shoot { bottom: 25px; right: 20px; width: 78px; height: 78px; border-color: #e74c3c; color: #e74c3c; font-size: 18px; }
-        #t-grenade { bottom: 35px; right: 110px; width: 65px; height: 65px; border-color: #e67e22; color: #e67e22; font-size: 20px; }
-        #t-pause { top: 15px; right: 15px; width: 45px; height: 45px; border-radius: 8px; font-size: 16px; }
+        /* Botones de Acción Derecha */
+        #t-shoot   { bottom: 35px; right: 25px; width: 75px; height: 75px; border-color: #e74c3c; color: #e74c3c; font-size: 22px; }
+        #t-grenade { bottom: 120px; right: 35px; width: 55px; height: 55px; border-color: #e67e22; color: #e67e22; font-size: 18px; }
+        #t-block   { bottom: 40px; right: 110px; width: 55px; height: 55px; border-color: #f1c40f; color: #f1c40f; font-size: 16px; }
+        #t-pause   { top: 15px; right: 15px; width: 42px; height: 42px; border-radius: 8px; font-size: 16px; }
     </style>
 </head>
 <body>
@@ -129,6 +133,7 @@
 <div id="game-container">
     <canvas id="gameCanvas" width="900" height="480"></canvas>
 
+    <!-- SOBRELAY TÁCTIL MEJORADO -->
     <div id="touch-overlay" class="touch-controls">
         <div id="t-left" class="touch-btn">◀</div>
         <div id="t-right" class="touch-btn">▶</div>
@@ -136,10 +141,11 @@
         <div id="t-down" class="touch-btn">▼</div>
         <div id="t-shoot" class="touch-btn">🔥</div>
         <div id="t-grenade" class="touch-btn">💣</div>
+        <div id="t-block" class="touch-btn">🛡️</div>
         <div id="t-pause" class="touch-btn">⏸</div>
     </div>
 
-    <!-- MENU PRINCIPAL -->
+    <!-- MENÚ PRINCIPAL -->
     <div id="main-menu" class="overlay">
         <h1 class="title">🕹️ ATARI WEB 🕹️</h1>
         <div class="menu-layout">
@@ -160,7 +166,7 @@
     <div id="online-menu" class="overlay hidden">
         <div class="modal">
             <h2 style="color: #66fcf1; text-align: center;">🌐 Modo Multijugador Online</h2>
-            <p style="font-size: 12px; text-align: center; color: #aaa;">Juega desde dos teléfonos o PCs diferentes usando la red.</p>
+            <p style="font-size: 12px; text-align: center; color: #aaa;">Juega en red con códigos de sala cortos de 4 dígitos.</p>
             <div style="display: flex; gap: 10px;">
                 <button class="btn" style="flex:1" onclick="openHostSetup()">Crear Sala (HOST)</button>
                 <button class="btn" style="flex:1" onclick="openJoinSetup()">Unirse a Sala</button>
@@ -181,10 +187,10 @@
                 </select>
             </div>
             <div class="setting-row">
-                <label>Código de la Sala (Tu ID):</label>
+                <label>Código de Sala Corto (4 Dígitos):</label>
             </div>
-            <input type="text" id="host-id-display" readonly value="Generando Código...">
-            <p style="font-size: 11px; color: #f1c40f; text-align: center;">Comparte este código con tu amigo para que se una.</p>
+            <input type="text" id="host-id-display" readonly value="....">
+            <p style="font-size: 11px; color: #f1c40f; text-align: center;">Comparte este código PIN de 4 letras/números con tu amigo.</p>
             <p id="host-status" style="font-size: 12px; color: #2ecc71; text-align: center; font-weight: bold;">Esperando al rival...</p>
             <button class="btn" style="border-color: #e74c3c;" onclick="closeHostSetup()">Cancelar</button>
         </div>
@@ -195,9 +201,9 @@
         <div class="modal">
             <h2 style="color: #66fcf1; text-align: center;">Unirse a Sala Online</h2>
             <div class="setting-row">
-                <label>Ingresa el Código de Sala:</label>
+                <label>Ingresa el Código de 4 Dígitos:</label>
             </div>
-            <input type="text" id="join-id-input" placeholder="Pegar código aquí...">
+            <input type="text" id="join-id-input" maxlength="4" placeholder="Ej: A7B2">
             <p id="join-status" style="font-size: 12px; color: #e74c3c; text-align: center; font-weight: bold;"></p>
             <button class="btn" onclick="connectToHost()">Conectar e Iniciar</button>
             <button class="btn" style="border-color: #e74c3c;" onclick="closeJoinSetup()">Volver</button>
@@ -234,7 +240,7 @@
         </div>
     </div>
 
-    <!-- CONFIGURACION GENERAL -->
+    <!-- CONFIGURACIÓN GENERAL -->
     <div id="settings-menu" class="overlay hidden">
         <div class="modal">
             <h2 style="color: #66fcf1; text-align: center;">Opciones</h2>
@@ -250,7 +256,7 @@
         </div>
     </div>
 
-    <!-- MENU PAUSA -->
+    <!-- MENÚ PAUSA -->
     <div id="pause-menu" class="overlay hidden">
         <h1 class="title" style="font-size: 32px;">PAUSA</h1>
         <div class="menu-buttons" style="width: 250px;">
@@ -284,12 +290,13 @@ const STATES = { MENU: 0, PLAYING_COOP: 1, PLAYING_VS: 2, PAUSED: 3 };
 let currentState = STATES.MENU;
 let previousState = STATES.MENU;
 
-// ONLINE VARIABLES
+// ONLINE VARIABLES & SYSTEM
 let isOnline = false;
 let isHost = false;
 let peer = null;
 let peerConn = null;
-let onlineGameMode = 'coop'; // 'coop' o 'vs'
+let onlineGameMode = 'coop';
+const PEER_PREFIX = "atariweb-v12-";
 
 let gameOver = false;
 let wave = 1;
@@ -394,7 +401,7 @@ function createPlayerCoop(x, color, side) {
         color: color, hp: 100, maxHp: 100, speed: 4.2, side: side,
         shootCooldown: 0, grabbedByHunter: false, escapeProgress: 0, lastEscapeKey: '',
         ammo: 20, maxAmmo: 20, isReloading: false, reloadTimer: 0,
-        animFrame: 0, facing: side === 'left' ? -1 : 1, recoil: 0
+        animFrame: 0, facing: side === 'left' ? 1 : -1, recoil: 0
     };
 }
 
@@ -440,65 +447,68 @@ canvas.addEventListener('click', (e) => {
     }
 });
 
-function bindTouchButton(elementId, keyCode) {
+// VINCULACIÓN DE BOTONES TÁCTILES UNIFICADA
+function bindTouchButton(elementId, keyP1, keyP2) {
     const btn = document.getElementById(elementId);
     if (!btn) return;
 
     btn.addEventListener('touchstart', (e) => {
         e.preventDefault();
-        keys[keyCode] = true;
+        let targetKey = (!isOnline || isHost) ? keyP1 : keyP2;
+        keys[targetKey] = true;
         
         let localPlayerVS = (!isOnline || isHost) ? p1VS : p2VS;
         let localPlayerCoop = (!isOnline || isHost) ? p1Coop : p2Coop;
 
         if (currentState === STATES.PLAYING_VS) {
-            if (keyCode === 'KeyW' && localPlayerVS.isGrounded && !localPlayerVS.onLadder) { localPlayerVS.vy = localPlayerVS.jumpPower; localPlayerVS.isGrounded = false; }
-            if (keyCode === 'KeyS' && localPlayerVS.blockCooldown <= 0 && !localPlayerVS.onLadder) {
-                placeBlock(localPlayerVS.x + (localPlayerVS.facing === 1 ? 25 : -32), localPlayerVS.y + 5);
-                localPlayerVS.blockCooldown = 40;
+            if (targetKey === 'KeyW' || targetKey === 'ArrowUp') {
+                if (localPlayerVS.isGrounded && !localPlayerVS.onLadder) {
+                    localPlayerVS.vy = localPlayerVS.jumpPower; 
+                    localPlayerVS.isGrounded = false;
+                }
             }
         }
-        if (currentState === STATES.PLAYING_COOP && localPlayerCoop.grabbedByHunter && (keyCode === 'KeyA' || keyCode === 'KeyD')) {
-            if (keyCode !== localPlayerCoop.lastEscapeKey) {
-                localPlayerCoop.escapeProgress += 25; localPlayerCoop.lastEscapeKey = keyCode;
-                createParticles(localPlayerCoop.x + 10, localPlayerCoop.y + 10, localPlayerCoop.color, 3);
+        if (currentState === STATES.PLAYING_COOP && localPlayerCoop.grabbedByHunter) {
+            if (targetKey === 'KeyA' || targetKey === 'KeyD' || targetKey === 'ArrowLeft' || targetKey === 'ArrowRight') {
+                if (targetKey !== localPlayerCoop.lastEscapeKey) {
+                    localPlayerCoop.escapeProgress += 25; 
+                    localPlayerCoop.lastEscapeKey = targetKey;
+                    createParticles(localPlayerCoop.x + 10, localPlayerCoop.y + 10, localPlayerCoop.color, 3);
+                }
             }
         }
     });
 
     btn.addEventListener('touchend', (e) => {
         e.preventDefault();
-        keys[keyCode] = false;
+        let targetKey = (!isOnline || isHost) ? keyP1 : keyP2;
+        keys[targetKey] = false;
     });
 }
 
-bindTouchButton('t-left', 'KeyA');
-bindTouchButton('t-right', 'KeyD');
-bindTouchButton('t-up', 'KeyW');
-bindTouchButton('t-down', 'KeyS');
+bindTouchButton('t-left', 'KeyA', 'ArrowLeft');
+bindTouchButton('t-right', 'KeyD', 'ArrowRight');
+bindTouchButton('t-up', 'KeyW', 'ArrowUp');
+bindTouchButton('t-down', 'KeyS', 'ArrowDown');
 
-document.getElementById('t-shoot').addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    if (currentState === STATES.PLAYING_COOP) {
-        if (!isOnline || isHost) keys['KeyW'] = true;
-        else keys['ArrowUp'] = true;
-    }
-    if (currentState === STATES.PLAYING_VS) {
-        if (!isOnline || isHost) keys['Space'] = true;
-        else keys['Enter'] = true;
-    }
-});
-document.getElementById('t-shoot').addEventListener('touchend', (e) => {
-    e.preventDefault();
-    keys['KeyW'] = false; keys['ArrowUp'] = false;
-    keys['Space'] = false; keys['Enter'] = false;
-});
+bindTouchButton('t-shoot', 'Space', 'Enter');
 
 document.getElementById('t-grenade').addEventListener('touchstart', (e) => {
     e.preventDefault();
     if (currentState === STATES.PLAYING_VS) {
         let p = (!isOnline || isHost) ? p1VS : p2VS;
         throwGrenade(p);
+    }
+});
+
+document.getElementById('t-block').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (currentState === STATES.PLAYING_VS) {
+        let p = (!isOnline || isHost) ? p1VS : p2VS;
+        if (p.blockCooldown <= 0 && !p.onLadder) {
+            placeBlock(p.x + (p.facing === 1 ? 25 : -32), p.y + 5);
+            p.blockCooldown = 40;
+        }
     }
 });
 
@@ -587,24 +597,33 @@ function showDesc(type) {
         title.innerText = "Sobrevivientes Cooperativos (Local)";
         text.innerHTML = "<b>Objetivo:</b> Defiendan la casa de oleadas.<br><br>" +
             "<span>P1 (Azul):</span> A/D (Mover) | W (Disparar) | S (Reparar/Suministro)<br>" +
-            "<span>P2 (Rojo):</span> Izq/Der (Mover) | Abajo (Reparar/Suministro)";
+            "<span>P2 (Rojo):</span> Izq/Der (Mover) | Arriba (Disparar) | Abajo (Reparar/Suministro)";
     } else if (type === 'vs') {
         title.innerText = "1P Vs. 2P (Modo Local Competitivo)";
         text.innerHTML = "<b>Objetivo:</b> Vence a tu rival en la misma pantalla.<br><br>" +
             "<span>Mapas Dinámicos:</span> Rotación cada 2 minutos entre IKEA, Windows XP y Liceo Anime.<br>" +
-            "<span>P1 (Azul):</span> A/D | W (Saltar) | ESPACIO (Disparar)<br>" +
-            "<span>P2 (Rojo):</span> Izq/Der | Arriba (Saltar) | ENTER (Disparar)";
+            "<span>P1 (Azul):</span> A/D | W (Saltar) | ESPACIO (Disparar) | S (Bloque) | E (Granada)<br>" +
+            "<span>P2 (Rojo):</span> Izq/Der | Arriba (Saltar) | ENTER (Disparar) | Abajo (Bloque) | SHIFT (Granada)";
     } else if (type === 'online') {
         title.innerText = "🌐 Modo Online Multi-Dispositivo";
-        text.innerHTML = "<b>Juega con un amigo en otro celular o PC:</b><br><br>" +
-            "Soporta tanto el modo <b>Cooperativo</b> como el modo <b>1v1 Competitivo</b> sin instalar programas extra.";
+        text.innerHTML = "<b>Juega con un amigo usando un PIN de 4 dígitos:</b><br><br>" +
+            "Soporta <b>Cooperativo</b> y <b>1v1 Competitivo</b> sin configuraciones complicadas.";
     } else {
         title.innerText = "Opciones del Juego";
         text.innerHTML = "Ajusta los volúmenes de sonido y música.<br><br><span>Pausa general:</span> Tecla P o ESC durante la partida.";
     }
 }
 
-/* FUNCIONES DE GESTIÓN DE MENÚS ONLINE Y PEERJS */
+/* SISTEMA ONLINE MEJORADO CON CÓDIGOS SHORT-PIN (4 DÍGITOS) */
+function generateShortCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+}
+
 function openOnlineMenu() {
     document.getElementById('main-menu').classList.add('hidden');
     document.getElementById('online-menu').classList.remove('hidden');
@@ -613,59 +632,89 @@ function closeOnlineMenu() {
     document.getElementById('online-menu').classList.add('hidden');
     document.getElementById('main-menu').classList.remove('hidden');
 }
+
 function openHostSetup() {
     document.getElementById('online-menu').classList.add('hidden');
     document.getElementById('host-setup').classList.remove('hidden');
     isHost = true;
     isOnline = true;
     
-    // Generar ID de PeerJS
-    peer = new Peer();
+    const shortCode = generateShortCode();
+    document.getElementById('host-id-display').value = shortCode;
+
+    if (peer) peer.destroy();
+    peer = new Peer(PEER_PREFIX + shortCode);
+
     peer.on('open', (id) => {
-        document.getElementById('host-id-display').value = id;
+        document.getElementById('host-status').innerText = "Esperando al rival...";
     });
 
     peer.on('connection', (conn) => {
         peerConn = conn;
         document.getElementById('host-status').innerText = "¡Jugador Conectado! Iniciando...";
         setupPeerConnection();
+        
         setTimeout(() => {
             document.getElementById('host-setup').classList.add('hidden');
             onlineGameMode = document.getElementById('online-mode-select').value;
             if (onlineGameMode === 'coop') startCoop();
             else startVsGame();
-        }, 1000);
+
+            if (peerConn && peerConn.open) {
+                peerConn.send({ type: 'START_GAME', mode: onlineGameMode });
+            }
+        }, 800);
+    });
+
+    peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+            openHostSetup(); // Reintentar con otro código si existe colisión
+        }
     });
 }
+
 function closeHostSetup() {
     if (peer) peer.destroy();
     document.getElementById('host-setup').classList.add('hidden');
     document.getElementById('online-menu').classList.remove('hidden');
 }
+
 function openJoinSetup() {
     document.getElementById('online-menu').classList.add('hidden');
     document.getElementById('join-setup').classList.remove('hidden');
+    document.getElementById('join-status').innerText = '';
+    document.getElementById('join-id-input').value = '';
     isHost = false;
     isOnline = true;
+    if (peer) peer.destroy();
     peer = new Peer();
 }
+
 function closeJoinSetup() {
     if (peer) peer.destroy();
     document.getElementById('join-setup').classList.add('hidden');
     document.getElementById('online-menu').classList.remove('hidden');
 }
+
 function connectToHost() {
-    const hostId = document.getElementById('join-id-input').value.trim();
-    if (!hostId) {
-        document.getElementById('join-status').innerText = "Por favor ingresa un código válido.";
+    const rawCode = document.getElementById('join-id-input').value.trim().toUpperCase();
+    if (rawCode.length !== 4) {
+        document.getElementById('join-status').innerText = "Ingresa un código válido de 4 dígitos.";
         return;
     }
-    document.getElementById('join-status').innerText = "Conectando...";
-    peerConn = peer.connect(hostId);
+    
+    document.getElementById('join-status').innerText = "Conectando con la sala " + rawCode + "...";
+    const fullPeerId = PEER_PREFIX + rawCode;
+
+    peerConn = peer.connect(fullPeerId, { reliable: true });
 
     peerConn.on('open', () => {
-        document.getElementById('join-status').innerText = "¡Conectado! Esperando sincronización...";
+        document.getElementById('join-status').innerText = "¡Conectado! Esperando Host...";
         setupPeerConnection();
+    });
+
+    peerConn.on('error', (err) => {
+        document.getElementById('join-status').innerText = "Error de conexión o sala inexistente.";
     });
 }
 
@@ -677,44 +726,32 @@ function setupPeerConnection() {
             if (onlineGameMode === 'coop') startCoop();
             else startVsGame();
         }
-        else if (data.type === 'INPUTS') {
-            if (isHost) {
-                // El Host recibe las teclas del Jugador 2 (Client)
-                for (let k in data.keys) {
-                    keys[k] = data.keys[k];
-                }
-            } else {
-                // El Cliente recibe la sincronización total del Estado del Host
-                syncGameStateFromHost(data.state);
+        else if (data.type === 'INPUTS' && isHost) {
+            // El HOST recibe las entradas del Cliente
+            for (let k in data.keys) {
+                keys[k] = data.keys[k];
             }
         }
+        else if (data.type === 'STATE' && !isHost) {
+            // El CLIENTE sincroniza todo el estado desde el HOST
+            syncGameStateFromHost(data.state);
+        }
     });
-
-    if (isHost) {
-        setInterval(() => {
-            if (peerConn && peerConn.open && (currentState === STATES.PLAYING_COOP || currentState === STATES.PLAYING_VS)) {
-                peerConn.send({
-                    type: 'START_GAME',
-                    mode: onlineGameMode
-                });
-            }
-        }, 1000);
-    }
 }
 
 function sendOnlineUpdates() {
     if (!peerConn || !peerConn.open) return;
 
     if (!isHost) {
-        // Enviar teclas presionadas al Host
+        // Enviar teclas presionadas continuamente al Host
         peerConn.send({
             type: 'INPUTS',
             keys: keys
         });
     } else {
-        // Enviar estado general del juego al Cliente
+        // Transmitir estado general del juego desde el Host
         peerConn.send({
-            type: 'INPUTS',
+            type: 'STATE',
             state: {
                 p1Coop, p2Coop, p1VS, p2VS,
                 bullets, zombies, particles, blocks, vsLootCrates, grenades,
@@ -979,7 +1016,7 @@ function handleShootingCoop(player, score, shootKey) {
     if (player.shootCooldown > 0) player.shootCooldown--;
     if (player.recoil > 0) player.recoil--;
 
-    let isTriggered = keys[shootKey] || (isOnline && !isHost && (keys['KeyW'] || keys['ArrowUp']));
+    let isTriggered = keys[shootKey] || keys['Space'] || keys['Enter'];
 
     if (isTriggered && player.shootCooldown === 0) {
         if (player.ammo <= 0) { player.isReloading = true; return; }
@@ -1154,8 +1191,8 @@ function updateCoop() {
 
     if (!isOnline || isHost) {
         if (!p1Coop.grabbedByHunter) {
-            if ((keys['KeyA'] || (isOnline && !isHost && keys['ArrowLeft'])) && p1Coop.x > houseCoop.x + houseCoop.wallThick) { p1Coop.x -= p1Coop.speed; p1Coop.facing = -1; p1Coop.animFrame++; }
-            if ((keys['KeyD'] || (isOnline && !isHost && keys['ArrowRight'])) && (p1Coop.x + p1Coop.w + p1Coop.speed) < houseCoop.x + houseCoop.w - houseCoop.wallThick) { p1Coop.x += p1Coop.speed; p1Coop.facing = 1; p1Coop.animFrame++; }
+            if (keys['KeyA'] && p1Coop.x > houseCoop.x + houseCoop.wallThick) { p1Coop.x -= p1Coop.speed; p1Coop.facing = -1; p1Coop.animFrame++; }
+            if (keys['KeyD'] && (p1Coop.x + p1Coop.w + p1Coop.speed) < houseCoop.x + houseCoop.w - houseCoop.wallThick) { p1Coop.x += p1Coop.speed; p1Coop.facing = 1; p1Coop.animFrame++; }
             handleShootingCoop(p1Coop, scoreP1, 'KeyW');
 
             if (keys['KeyS'] && p1Coop.x <= houseCoop.x + 40 && leftWindow.hp < leftWindow.maxHp) {
@@ -1166,17 +1203,15 @@ function updateCoop() {
             p1Coop.grabbedByHunter = false; p1Coop.escapeProgress = 0;
             zombies = zombies.filter(z => !(z.type === 'hunter' && z.pinningPlayer === p1Coop));
         }
-    }
 
-    if (!isOnline || !isHost) {
         if (!p2Coop.grabbedByHunter) {
-            let leftKey = isOnline ? (keys['KeyA'] || keys['ArrowLeft']) : keys['ArrowLeft'];
-            let rightKey = isOnline ? (keys['KeyD'] || keys['ArrowRight']) : keys['ArrowRight'];
+            let leftKey = isOnline ? 'KeyA' : 'ArrowLeft';
+            let rightKey = isOnline ? 'KeyD' : 'ArrowRight';
             let shootKey = isOnline ? 'KeyW' : 'ArrowUp';
             let repairKey = isOnline ? 'KeyS' : 'ArrowDown';
 
-            if (leftKey && p2Coop.x > houseCoop.x + houseCoop.wallThick) { p2Coop.x -= p2Coop.speed; p2Coop.facing = -1; p2Coop.animFrame++; }
-            if (rightKey && p2Coop.x < houseCoop.x + houseCoop.w - houseCoop.wallThick - p2Coop.w) { p2Coop.x += p2Coop.speed; p2Coop.facing = 1; p2Coop.animFrame++; }
+            if (keys[leftKey] && p2Coop.x > houseCoop.x + houseCoop.wallThick) { p2Coop.x -= p2Coop.speed; p2Coop.facing = -1; p2Coop.animFrame++; }
+            if (keys[rightKey] && p2Coop.x < houseCoop.x + houseCoop.w - houseCoop.wallThick - p2Coop.w) { p2Coop.x += p2Coop.speed; p2Coop.facing = 1; p2Coop.animFrame++; }
             handleShootingCoop(p2Coop, scoreP2, shootKey);
 
             if (keys[repairKey] && p2Coop.x >= houseCoop.x + houseCoop.w - 60 && rightWindow.hp < rightWindow.maxHp) {
@@ -1693,7 +1728,9 @@ function handleVSWeaponShoot(p, shootKey) {
     if (p.shootCooldown > 0) p.shootCooldown--;
     if (p.recoil > 0) p.recoil--;
 
-    if (keys[shootKey] && p.shootCooldown === 0) {
+    let isTriggered = keys[shootKey] || keys['Space'] || keys['Enter'];
+
+    if (isTriggered && p.shootCooldown === 0) {
         let wStats = getWeaponStats(p.weapon);
         p.shootCooldown = wStats.cd;
         p.recoil = 5;
@@ -1896,55 +1933,61 @@ function drawVS() {
             ctx.fillStyle = '#3498db'; ctx.fillRect(x + 8, y + 33, (p.armor / p.maxArmor) * 100, 6);
         }
 
-        ctx.fillStyle = '#f1c40f'; ctx.font = '10px Segoe UI';
-        ctx.fillText(`🔫 ${p.weapon} | 💣 x${p.grenadesCount}`, x + 115, y + 28);
+        ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 11px Segoe UI';
+        ctx.fillText(`🔫 ${p.weapon}`, x + 118, y + 22);
+        ctx.fillStyle = '#e67e22';
+        ctx.fillText(`💣 Granada: ${p.grenadesCount}`, x + 118, y + 38);
     }
 
-    drawVSHUD(20, 420, p1VS, 'P1 (AZUL)');
-    drawVSHUD(660, 420, p2VS, 'P2 (ROJO)');
+    drawVSHUD(20, 20, p1VS, 'P1 (AZUL)');
+    drawVSHUD(660, 20, p2VS, 'P2 (ROJO)');
 
     if (vsTimerEnabled) {
-        ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 18px Segoe UI'; ctx.textAlign = 'center';
-        let mins = Math.floor(vsTimeRemaining / 60).toString().padStart(2, '0');
-        let secs = (vsTimeRemaining % 60).toString().padStart(2, '0');
-        ctx.fillText(`⏱️ ${mins}:${secs}`, canvas.width / 2, 445);
-        
-        if (isOnline) {
-            ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 11px Segoe UI';
-            ctx.fillText(`🌐 MODO ONLINE (${isHost ? 'HOST' : 'CLIENTE'})`, canvas.width / 2, 465);
-        }
+        let mins = Math.floor(vsTimeRemaining / 60);
+        let secs = vsTimeRemaining % 60;
+        ctx.fillStyle = vsTimeRemaining < 30 ? '#e74c3c' : '#ffffff';
+        ctx.font = 'bold 20px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(`${mins}:${secs < 10 ? '0' : ''}${secs}`, canvas.width / 2, 40);
+        ctx.textAlign = 'left';
+    }
+
+    if (isOnline) {
+        ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(`🌐 ONLINE (${isHost ? 'HOST' : 'CLIENTE'})`, canvas.width / 2, 60);
         ctx.textAlign = 'left';
     }
 
     if (mapBannerTimer > 0) {
-        ctx.fillStyle = 'rgba(11, 12, 16, 0.8)';
-        ctx.fillRect(0, 180, canvas.width, 70);
-        ctx.fillStyle = '#66fcf1'; ctx.font = 'bold 26px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText(`MAPA: ${activeMap.name}`, canvas.width / 2, 224);
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 200, canvas.width, 60);
+        ctx.fillStyle = '#66fcf1'; ctx.font = 'bold 24px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(`MAPA ACTUAL: ${activeMap.name}`, canvas.width / 2, 238);
         ctx.textAlign = 'left';
     }
 
     if (gameOver) {
-        ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = '#66fcf1'; ctx.font = 'bold 40px Segoe UI'; ctx.textAlign = 'center';
-        let winnerText = vsKillsP1 > vsKillsP2 ? '¡GANADOR JUGADOR 1 (AZUL)!' : (vsKillsP2 > vsKillsP1 ? '¡GANADOR JUGADOR 2 (ROJO)!' : '¡EMPATE!');
-        ctx.fillText(winnerText, canvas.width / 2, 200);
+        
+        let winnerText = '¡EMPATE!';
+        if (vsKillsP1 > vsKillsP2) winnerText = '¡GANADOR JUGADOR 1 (AZUL)!';
+        else if (vsKillsP2 > vsKillsP1) winnerText = '¡GANADOR JUGADOR 2 (ROJO)!';
+
+        ctx.fillText(winnerText, canvas.width / 2, 180);
         ctx.fillStyle = '#fff'; ctx.font = '20px Segoe UI';
-        ctx.fillText(`Puntos P1: ${vsKillsP1} | Puntos P2: ${vsKillsP2}`, canvas.width / 2, 260);
+        ctx.fillText(`Kills P1: ${vsKillsP1} | Kills P2: ${vsKillsP2}`, canvas.width / 2, 230);
+
+        gameOverButtons.forEach(btn => {
+            ctx.fillStyle = '#1f2833'; ctx.fillRect(btn.x, btn.y + 20, btn.w, btn.h);
+            ctx.strokeStyle = '#45a29e'; ctx.lineWidth = 2; ctx.strokeRect(btn.x, btn.y + 20, btn.w, btn.h);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 14px Segoe UI';
+            ctx.fillText(btn.text, btn.x + btn.w / 2, btn.y + 45);
+        });
+
         ctx.textAlign = 'left';
     }
 }
 
-function mainLoop() {
-    for (let i = particles.length - 1; i >= 0; i--) {
-        let p = particles[i]; 
-        p.x += p.vx; 
-        p.y += p.vy; 
-        if (p.gravity) p.vy += p.gravity;
-        p.life--;
-        if (p.life <= 0) particles.splice(i, 1);
-    }
-
+function gameLoop() {
     if (isOnline) {
         sendOnlineUpdates();
     }
@@ -1957,10 +2000,18 @@ function mainLoop() {
         drawVS();
     }
 
-    requestAnimationFrame(mainLoop);
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx; p.y += p.vy;
+        p.vy += p.gravity || 0;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    requestAnimationFrame(gameLoop);
 }
 
-mainLoop();
+requestAnimationFrame(gameLoop);
 </script>
 </body>
 </html>

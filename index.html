@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Atari Web</title>
+    <!-- Librería PeerJS para gestión de partidas Online gratis -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
         html, body {
@@ -70,6 +72,9 @@
         .setting-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
         .setting-row input[type="range"] { accent-color: #66fcf1; cursor: pointer; }
         .setting-row select, .setting-row input[type="checkbox"] { accent-color: #66fcf1; padding: 4px; }
+        .setting-row input[type="text"] {
+            background: #0b0c10; border: 1px solid #66fcf1; color: #fff; padding: 6px 10px; border-radius: 4px; font-weight: bold; width: 100%; text-align: center;
+        }
 
         .controls-grid { font-size: 11px; background: #0b0c10; padding: 10px; border-radius: 5px; color: #aaa; line-height: 1.6; }
         .controls-grid span { color: #66fcf1; font-weight: bold; }
@@ -134,12 +139,14 @@
         <div id="t-pause" class="touch-btn">⏸</div>
     </div>
 
+    <!-- MENU PRINCIPAL -->
     <div id="main-menu" class="overlay">
         <h1 class="title">🕹️ ATARI WEB 🕹️</h1>
         <div class="menu-layout">
             <div class="menu-buttons">
-                <button class="btn" onmouseenter="showDesc('coop')" onclick="startCoop()">Sobrevivientes Cooperativos</button>
-                <button class="btn" onmouseenter="showDesc('vs')" onclick="openVsSetup()">1P Vs. 2P (Competitivo)</button>
+                <button class="btn" onmouseenter="showDesc('coop')" onclick="startCoop()">Sobrevivientes Cooperativos (Local)</button>
+                <button class="btn" onmouseenter="showDesc('vs')" onclick="openVsSetup()">1P Vs. 2P (Local Competitivo)</button>
+                <button class="btn" style="border-color: #f1c40f;" onmouseenter="showDesc('online')" onclick="openOnlineMenu()">🌐 Jugar Online Multi-Dispositivo</button>
                 <button class="btn" onmouseenter="showDesc('general')" onclick="openSettings()">Opciones</button>
             </div>
             <div class="description-box" id="desc-box">
@@ -149,9 +156,58 @@
         </div>
     </div>
 
+    <!-- SELECCIÓN ONLINE -->
+    <div id="online-menu" class="overlay hidden">
+        <div class="modal">
+            <h2 style="color: #66fcf1; text-align: center;">🌐 Modo Multijugador Online</h2>
+            <p style="font-size: 12px; text-align: center; color: #aaa;">Juega desde dos teléfonos o PCs diferentes usando la red.</p>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" style="flex:1" onclick="openHostSetup()">Crear Sala (HOST)</button>
+                <button class="btn" style="flex:1" onclick="openJoinSetup()">Unirse a Sala</button>
+            </div>
+            <button class="btn" style="border-color: #e74c3c;" onclick="closeOnlineMenu()">Volver</button>
+        </div>
+    </div>
+
+    <!-- CONFIGURAR SALA HOST -->
+    <div id="host-setup" class="overlay hidden">
+        <div class="modal">
+            <h2 style="color: #66fcf1; text-align: center;">Crear Sala Online</h2>
+            <div class="setting-row">
+                <label>Modo de Juego Online:</label>
+                <select id="online-mode-select">
+                    <option value="coop">Sobrevivientes Cooperativo</option>
+                    <option value="vs">1v1 Competitivo (VS)</option>
+                </select>
+            </div>
+            <div class="setting-row">
+                <label>Código de la Sala (Tu ID):</label>
+            </div>
+            <input type="text" id="host-id-display" readonly value="Generando Código...">
+            <p style="font-size: 11px; color: #f1c40f; text-align: center;">Comparte este código con tu amigo para que se una.</p>
+            <p id="host-status" style="font-size: 12px; color: #2ecc71; text-align: center; font-weight: bold;">Esperando al rival...</p>
+            <button class="btn" style="border-color: #e74c3c;" onclick="closeHostSetup()">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- UNIRSE A SALA -->
+    <div id="join-setup" class="overlay hidden">
+        <div class="modal">
+            <h2 style="color: #66fcf1; text-align: center;">Unirse a Sala Online</h2>
+            <div class="setting-row">
+                <label>Ingresa el Código de Sala:</label>
+            </div>
+            <input type="text" id="join-id-input" placeholder="Pegar código aquí...">
+            <p id="join-status" style="font-size: 12px; color: #e74c3c; text-align: center; font-weight: bold;"></p>
+            <button class="btn" onclick="connectToHost()">Conectar e Iniciar</button>
+            <button class="btn" style="border-color: #e74c3c;" onclick="closeJoinSetup()">Volver</button>
+        </div>
+    </div>
+
+    <!-- AJUSTES VS LOCAL -->
     <div id="vs-setup" class="overlay hidden">
         <div class="modal">
-            <h2 style="color: #66fcf1; text-align: center;">Ajustes de 1P Vs. 2P</h2>
+            <h2 style="color: #66fcf1; text-align: center;">Ajustes de 1P Vs. 2P (Local)</h2>
             <div class="setting-row">
                 <label>Muertes para ganar:</label>
                 <select id="vs-kills">
@@ -170,14 +226,15 @@
                 <input type="checkbox" id="vs-timer-toggle" checked>
             </div>
             <div class="controls-grid">
-                <p><span>P1 (Azul):</span> A/D (Mover) | W (Saltar/Escalera) | ESPACIO (Disparar) | S (Bloque/Bajar) | E (Granada)</p>
-                <p><span>P2 (Rojo):</span> Izq/Der (Mover) | Arriba (Saltar/Escalera) | ENTER (Disparar) | Abajo (Bloque/Bajar) | SHIFT (Granada)</p>
+                <p><span>P1 (Azul):</span> A/D (Mover) | W (Saltar) | ESPACIO (Disparar) | S (Bloque) | E (Granada)</p>
+                <p><span>P2 (Rojo):</span> Izq/Der (Mover) | Arriba (Saltar) | ENTER (Disparar) | Abajo (Bloque) | SHIFT (Granada)</p>
             </div>
             <button class="btn" onclick="startVsGame()">¡Iniciar Batalla!</button>
             <button class="btn" style="border-color: #e74c3c;" onclick="closeVsSetup()">Volver</button>
         </div>
     </div>
 
+    <!-- CONFIGURACION GENERAL -->
     <div id="settings-menu" class="overlay hidden">
         <div class="modal">
             <h2 style="color: #66fcf1; text-align: center;">Opciones</h2>
@@ -193,6 +250,7 @@
         </div>
     </div>
 
+    <!-- MENU PAUSA -->
     <div id="pause-menu" class="overlay hidden">
         <h1 class="title" style="font-size: 32px;">PAUSA</h1>
         <div class="menu-buttons" style="width: 250px;">
@@ -225,6 +283,13 @@ window.addEventListener('load', resizeGame);
 const STATES = { MENU: 0, PLAYING_COOP: 1, PLAYING_VS: 2, PAUSED: 3 };
 let currentState = STATES.MENU;
 let previousState = STATES.MENU;
+
+// ONLINE VARIABLES
+let isOnline = false;
+let isHost = false;
+let peer = null;
+let peerConn = null;
+let onlineGameMode = 'coop'; // 'coop' o 'vs'
 
 let gameOver = false;
 let wave = 1;
@@ -296,11 +361,10 @@ const MAPS = [
 ];
 
 let currentMapIndex = 0;
-let mapSwitchTimer = 0; // en frames (120 seg = 7200 frames)
+let mapSwitchTimer = 0; 
 let mapBannerTimer = 0;
 let mapPetals = [];
 
-// Inicializar Pétalos para el mapa Anime
 for (let i = 0; i < 35; i++) {
     mapPetals.push({
         x: Math.random() * 900,
@@ -334,9 +398,9 @@ function createPlayerCoop(x, color, side) {
     };
 }
 
-function createPlayerVS(x, color) {
+function createPlayerVS(x, y, color) {
     return {
-        x: x, y: 360, w: 22, h: 38,
+        x: x, y: y, w: 22, h: 38,
         vx: 0, vy: 0, color: color, 
         hp: 100, maxHp: 100, 
         armor: 0, maxArmor: 50,
@@ -351,8 +415,8 @@ function createPlayerVS(x, color) {
 let p1Coop = createPlayerCoop(houseCoop.x + 60, '#3498db', 'left');
 let p2Coop = createPlayerCoop(houseCoop.x + houseCoop.w - 80, '#e74c3c', 'right');
 
-let p1VS = createPlayerVS(80, '#3498db');
-let p2VS = createPlayerVS(780, '#e74c3c');
+let p1VS = createPlayerVS(80, 360, '#3498db');
+let p2VS = createPlayerVS(780, 360, '#e74c3c');
 
 let bullets = [];
 let zombies = [];
@@ -384,17 +448,20 @@ function bindTouchButton(elementId, keyCode) {
         e.preventDefault();
         keys[keyCode] = true;
         
+        let localPlayerVS = (!isOnline || isHost) ? p1VS : p2VS;
+        let localPlayerCoop = (!isOnline || isHost) ? p1Coop : p2Coop;
+
         if (currentState === STATES.PLAYING_VS) {
-            if (keyCode === 'KeyW' && p1VS.isGrounded && !p1VS.onLadder) { p1VS.vy = p1VS.jumpPower; p1VS.isGrounded = false; }
-            if (keyCode === 'KeyS' && p1VS.blockCooldown <= 0 && !p1VS.onLadder) {
-                placeBlock(p1VS.x + (p1VS.facing === 1 ? 25 : -32), p1VS.y + 5);
-                p1VS.blockCooldown = 40;
+            if (keyCode === 'KeyW' && localPlayerVS.isGrounded && !localPlayerVS.onLadder) { localPlayerVS.vy = localPlayerVS.jumpPower; localPlayerVS.isGrounded = false; }
+            if (keyCode === 'KeyS' && localPlayerVS.blockCooldown <= 0 && !localPlayerVS.onLadder) {
+                placeBlock(localPlayerVS.x + (localPlayerVS.facing === 1 ? 25 : -32), localPlayerVS.y + 5);
+                localPlayerVS.blockCooldown = 40;
             }
         }
-        if (currentState === STATES.PLAYING_COOP && p1Coop.grabbedByHunter && (keyCode === 'KeyA' || keyCode === 'KeyD')) {
-            if (keyCode !== p1Coop.lastEscapeKey) {
-                p1Coop.escapeProgress += 25; p1Coop.lastEscapeKey = keyCode;
-                createParticles(p1Coop.x + 10, p1Coop.y + 10, '#3498db', 3);
+        if (currentState === STATES.PLAYING_COOP && localPlayerCoop.grabbedByHunter && (keyCode === 'KeyA' || keyCode === 'KeyD')) {
+            if (keyCode !== localPlayerCoop.lastEscapeKey) {
+                localPlayerCoop.escapeProgress += 25; localPlayerCoop.lastEscapeKey = keyCode;
+                createParticles(localPlayerCoop.x + 10, localPlayerCoop.y + 10, localPlayerCoop.color, 3);
             }
         }
     });
@@ -412,19 +479,26 @@ bindTouchButton('t-down', 'KeyS');
 
 document.getElementById('t-shoot').addEventListener('touchstart', (e) => {
     e.preventDefault();
-    if (currentState === STATES.PLAYING_COOP) keys['KeyW'] = true;
-    if (currentState === STATES.PLAYING_VS) keys['Space'] = true;
+    if (currentState === STATES.PLAYING_COOP) {
+        if (!isOnline || isHost) keys['KeyW'] = true;
+        else keys['ArrowUp'] = true;
+    }
+    if (currentState === STATES.PLAYING_VS) {
+        if (!isOnline || isHost) keys['Space'] = true;
+        else keys['Enter'] = true;
+    }
 });
 document.getElementById('t-shoot').addEventListener('touchend', (e) => {
     e.preventDefault();
-    keys['KeyW'] = false;
-    keys['Space'] = false;
+    keys['KeyW'] = false; keys['ArrowUp'] = false;
+    keys['Space'] = false; keys['Enter'] = false;
 });
 
 document.getElementById('t-grenade').addEventListener('touchstart', (e) => {
     e.preventDefault();
     if (currentState === STATES.PLAYING_VS) {
-        throwGrenade(p1VS);
+        let p = (!isOnline || isHost) ? p1VS : p2VS;
+        throwGrenade(p);
     }
 });
 
@@ -455,30 +529,50 @@ window.addEventListener('keydown', e => {
     if (currentState === STATES.PAUSED || currentState === STATES.MENU) return;
 
     if (currentState === STATES.PLAYING_VS) {
-        if (e.code === 'KeyW' && p1VS.isGrounded && !p1VS.onLadder) { p1VS.vy = p1VS.jumpPower; p1VS.isGrounded = false; }
-        if (e.code === 'ArrowUp' && p2VS.isGrounded && !p2VS.onLadder) { p2VS.vy = p2VS.jumpPower; p2VS.isGrounded = false; }
+        if (!isOnline) {
+            if (e.code === 'KeyW' && p1VS.isGrounded && !p1VS.onLadder) { p1VS.vy = p1VS.jumpPower; p1VS.isGrounded = false; }
+            if (e.code === 'ArrowUp' && p2VS.isGrounded && !p2VS.onLadder) { p2VS.vy = p2VS.jumpPower; p2VS.isGrounded = false; }
 
-        if (e.code === 'KeyS' && p1VS.blockCooldown <= 0 && !p1VS.onLadder) {
-            placeBlock(p1VS.x + (p1VS.facing === 1 ? 25 : -32), p1VS.y + 5);
-            p1VS.blockCooldown = 40;
-        }
-        if (e.code === 'ArrowDown' && p2VS.blockCooldown <= 0 && !p2VS.onLadder) {
-            placeBlock(p2VS.x + (p2VS.facing === 1 ? 25 : -32), p2VS.y + 5);
-            p2VS.blockCooldown = 40;
-        }
+            if (e.code === 'KeyS' && p1VS.blockCooldown <= 0 && !p1VS.onLadder) {
+                placeBlock(p1VS.x + (p1VS.facing === 1 ? 25 : -32), p1VS.y + 5);
+                p1VS.blockCooldown = 40;
+            }
+            if (e.code === 'ArrowDown' && p2VS.blockCooldown <= 0 && !p2VS.onLadder) {
+                placeBlock(p2VS.x + (p2VS.facing === 1 ? 25 : -32), p2VS.y + 5);
+                p2VS.blockCooldown = 40;
+            }
 
-        if (e.code === 'KeyE') throwGrenade(p1VS);
-        if (e.code === 'ShiftRight' || e.code === 'ShiftLeft') throwGrenade(p2VS);
+            if (e.code === 'KeyE') throwGrenade(p1VS);
+            if (e.code === 'ShiftRight' || e.code === 'ShiftLeft') throwGrenade(p2VS);
+        } else {
+            let localPlayer = isHost ? p1VS : p2VS;
+            if ((e.code === 'KeyW' || e.code === 'ArrowUp') && localPlayer.isGrounded && !localPlayer.onLadder) {
+                localPlayer.vy = localPlayer.jumpPower; localPlayer.isGrounded = false;
+            }
+            if ((e.code === 'KeyS' || e.code === 'ArrowDown') && localPlayer.blockCooldown <= 0 && !localPlayer.onLadder) {
+                placeBlock(localPlayer.x + (localPlayer.facing === 1 ? 25 : -32), localPlayer.y + 5);
+                localPlayer.blockCooldown = 40;
+            }
+            if (e.code === 'KeyE' || e.code === 'ShiftRight' || e.code === 'ShiftLeft') throwGrenade(localPlayer);
+        }
     }
 
     if (currentState === STATES.PLAYING_COOP) {
-        if (p1Coop.grabbedByHunter && (e.code === 'KeyA' || e.code === 'KeyD') && e.code !== p1Coop.lastEscapeKey) {
-            p1Coop.escapeProgress += 25; p1Coop.lastEscapeKey = e.code;
-            createParticles(p1Coop.x + 10, p1Coop.y + 10, '#3498db', 3);
-        }
-        if (p2Coop.grabbedByHunter && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && e.code !== p2Coop.lastEscapeKey) {
-            p2Coop.escapeProgress += 25; p2Coop.lastEscapeKey = e.code;
-            createParticles(p2Coop.x + 10, p2Coop.y + 10, '#e74c3c', 3);
+        if (!isOnline) {
+            if (p1Coop.grabbedByHunter && (e.code === 'KeyA' || e.code === 'KeyD') && e.code !== p1Coop.lastEscapeKey) {
+                p1Coop.escapeProgress += 25; p1Coop.lastEscapeKey = e.code;
+                createParticles(p1Coop.x + 10, p1Coop.y + 10, '#3498db', 3);
+            }
+            if (p2Coop.grabbedByHunter && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && e.code !== p2Coop.lastEscapeKey) {
+                p2Coop.escapeProgress += 25; p2Coop.lastEscapeKey = e.code;
+                createParticles(p2Coop.x + 10, p2Coop.y + 10, '#e74c3c', 3);
+            }
+        } else {
+            let localCoop = isHost ? p1Coop : p2Coop;
+            if (localCoop.grabbedByHunter && (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') && e.code !== localCoop.lastEscapeKey) {
+                localCoop.escapeProgress += 25; localCoop.lastEscapeKey = e.code;
+                createParticles(localCoop.x + 10, localCoop.y + 10, localCoop.color, 3);
+            }
         }
     }
 
@@ -490,24 +584,161 @@ function showDesc(type) {
     const title = document.getElementById('desc-title');
     const text = document.getElementById('desc-text');
     if (type === 'coop') {
-        title.innerText = "Sobrevivientes Cooperativos";
+        title.innerText = "Sobrevivientes Cooperativos (Local)";
         text.innerHTML = "<b>Objetivo:</b> Defiendan la casa de oleadas.<br><br>" +
             "<span>P1 (Azul):</span> A/D (Mover) | W (Disparar) | S (Reparar/Suministro)<br>" +
-            "<span>P2 (Rojo):</span> Izq/Der (Mover) | Arriba (Disparar) | Abajo (Reparar/Suministro)<br>" +
-            "<i>¡Mesa traspasable para ayudar a tu compañero!</i>";
+            "<span>P2 (Rojo):</span> Izq/Der (Mover) | Abajo (Reparar/Suministro)";
     } else if (type === 'vs') {
-        title.innerText = "1P Vs. 2P (Competitivo Multi-Mapa)";
-        text.innerHTML = "<b>Objetivo:</b> Vence a tu rival en combate.<br><br>" +
+        title.innerText = "1P Vs. 2P (Modo Local Competitivo)";
+        text.innerHTML = "<b>Objetivo:</b> Vence a tu rival en la misma pantalla.<br><br>" +
             "<span>Mapas Dinámicos:</span> Rotación cada 2 minutos entre IKEA, Windows XP y Liceo Anime.<br>" +
-            "<span>P1 (Azul):</span> A/D | W (Saltar) | ESPACIO (Disparar) | S (Bloque) | E (Granada)<br>" +
-            "<span>P2 (Rojo):</span> Izq/Der | Arriba (Saltar) | ENTER (Disparar) | Abajo (Bloque) | SHIFT (Granada)";
+            "<span>P1 (Azul):</span> A/D | W (Saltar) | ESPACIO (Disparar)<br>" +
+            "<span>P2 (Rojo):</span> Izq/Der | Arriba (Saltar) | ENTER (Disparar)";
+    } else if (type === 'online') {
+        title.innerText = "🌐 Modo Online Multi-Dispositivo";
+        text.innerHTML = "<b>Juega con un amigo en otro celular o PC:</b><br><br>" +
+            "Soporta tanto el modo <b>Cooperativo</b> como el modo <b>1v1 Competitivo</b> sin instalar programas extra.";
     } else {
         title.innerText = "Opciones del Juego";
         text.innerHTML = "Ajusta los volúmenes de sonido y música.<br><br><span>Pausa general:</span> Tecla P o ESC durante la partida.";
     }
 }
 
+/* FUNCIONES DE GESTIÓN DE MENÚS ONLINE Y PEERJS */
+function openOnlineMenu() {
+    document.getElementById('main-menu').classList.add('hidden');
+    document.getElementById('online-menu').classList.remove('hidden');
+}
+function closeOnlineMenu() {
+    document.getElementById('online-menu').classList.add('hidden');
+    document.getElementById('main-menu').classList.remove('hidden');
+}
+function openHostSetup() {
+    document.getElementById('online-menu').classList.add('hidden');
+    document.getElementById('host-setup').classList.remove('hidden');
+    isHost = true;
+    isOnline = true;
+    
+    // Generar ID de PeerJS
+    peer = new Peer();
+    peer.on('open', (id) => {
+        document.getElementById('host-id-display').value = id;
+    });
+
+    peer.on('connection', (conn) => {
+        peerConn = conn;
+        document.getElementById('host-status').innerText = "¡Jugador Conectado! Iniciando...";
+        setupPeerConnection();
+        setTimeout(() => {
+            document.getElementById('host-setup').classList.add('hidden');
+            onlineGameMode = document.getElementById('online-mode-select').value;
+            if (onlineGameMode === 'coop') startCoop();
+            else startVsGame();
+        }, 1000);
+    });
+}
+function closeHostSetup() {
+    if (peer) peer.destroy();
+    document.getElementById('host-setup').classList.add('hidden');
+    document.getElementById('online-menu').classList.remove('hidden');
+}
+function openJoinSetup() {
+    document.getElementById('online-menu').classList.add('hidden');
+    document.getElementById('join-setup').classList.remove('hidden');
+    isHost = false;
+    isOnline = true;
+    peer = new Peer();
+}
+function closeJoinSetup() {
+    if (peer) peer.destroy();
+    document.getElementById('join-setup').classList.add('hidden');
+    document.getElementById('online-menu').classList.remove('hidden');
+}
+function connectToHost() {
+    const hostId = document.getElementById('join-id-input').value.trim();
+    if (!hostId) {
+        document.getElementById('join-status').innerText = "Por favor ingresa un código válido.";
+        return;
+    }
+    document.getElementById('join-status').innerText = "Conectando...";
+    peerConn = peer.connect(hostId);
+
+    peerConn.on('open', () => {
+        document.getElementById('join-status').innerText = "¡Conectado! Esperando sincronización...";
+        setupPeerConnection();
+    });
+}
+
+function setupPeerConnection() {
+    peerConn.on('data', (data) => {
+        if (data.type === 'START_GAME') {
+            document.getElementById('join-setup').classList.add('hidden');
+            onlineGameMode = data.mode;
+            if (onlineGameMode === 'coop') startCoop();
+            else startVsGame();
+        }
+        else if (data.type === 'INPUTS') {
+            if (isHost) {
+                // El Host recibe las teclas del Jugador 2 (Client)
+                for (let k in data.keys) {
+                    keys[k] = data.keys[k];
+                }
+            } else {
+                // El Cliente recibe la sincronización total del Estado del Host
+                syncGameStateFromHost(data.state);
+            }
+        }
+    });
+
+    if (isHost) {
+        setInterval(() => {
+            if (peerConn && peerConn.open && (currentState === STATES.PLAYING_COOP || currentState === STATES.PLAYING_VS)) {
+                peerConn.send({
+                    type: 'START_GAME',
+                    mode: onlineGameMode
+                });
+            }
+        }, 1000);
+    }
+}
+
+function sendOnlineUpdates() {
+    if (!peerConn || !peerConn.open) return;
+
+    if (!isHost) {
+        // Enviar teclas presionadas al Host
+        peerConn.send({
+            type: 'INPUTS',
+            keys: keys
+        });
+    } else {
+        // Enviar estado general del juego al Cliente
+        peerConn.send({
+            type: 'INPUTS',
+            state: {
+                p1Coop, p2Coop, p1VS, p2VS,
+                bullets, zombies, particles, blocks, vsLootCrates, grenades,
+                scoreP1, scoreP2, wave, vsKillsP1, vsKillsP2, vsTimeRemaining,
+                leftWindow, rightWindow, supplyCrate, gameOver, currentMapIndex
+            }
+        });
+    }
+}
+
+function syncGameStateFromHost(s) {
+    if (!s) return;
+    p1Coop = s.p1Coop; p2Coop = s.p2Coop;
+    p1VS = s.p1VS; p2VS = s.p2VS;
+    bullets = s.bullets; zombies = s.zombies; particles = s.particles; blocks = s.blocks;
+    vsLootCrates = s.vsLootCrates; grenades = s.grenades;
+    scoreP1 = s.scoreP1; scoreP2 = s.scoreP2; wave = s.wave;
+    vsKillsP1 = s.vsKillsP1; vsKillsP2 = s.vsKillsP2; vsTimeRemaining = s.vsTimeRemaining;
+    leftWindow.hp = s.leftWindow.hp; rightWindow.hp = s.rightWindow.hp;
+    supplyCrate = s.supplyCrate; gameOver = s.gameOver; currentMapIndex = s.currentMapIndex;
+}
+
 function openVsSetup() {
+    isOnline = false;
     document.getElementById('main-menu').classList.add('hidden');
     document.getElementById('vs-setup').classList.remove('hidden');
 }
@@ -518,6 +749,11 @@ function closeVsSetup() {
 function openSettings() {
     previousState = currentState;
     document.getElementById('main-menu').classList.add('hidden');
+    document.getElementById('pause-menu').classList.add('hidden');
+    document.getElementById('settings-menu').classList.remove('hidden');
+}
+function openSettingsFromPause() {
+    previousState = STATES.PAUSED;
     document.getElementById('pause-menu').classList.add('hidden');
     document.getElementById('settings-menu').classList.remove('hidden');
 }
@@ -533,6 +769,8 @@ function resumeGame() {
 function exitToMainMenu() {
     currentState = STATES.MENU;
     if (vsTimerInterval) clearInterval(vsTimerInterval);
+    if (peer) peer.destroy();
+    isOnline = false;
     document.getElementById('pause-menu').classList.add('hidden');
     document.getElementById('main-menu').classList.remove('hidden');
 }
@@ -556,13 +794,13 @@ function startVsGame() {
     blocks = []; bullets = []; particles = []; vsLootCrates = []; grenades = []; vsLootTimer = 0; gameOver = false;
     currentMapIndex = 0; mapSwitchTimer = 0; mapBannerTimer = 180;
 
-    p1VS = createPlayerVS(80, 360);
-    p2VS = createPlayerVS(780, 360);
+    p1VS = createPlayerVS(80, 360, '#3498db');
+    p2VS = createPlayerVS(780, 360, '#e74c3c');
 
     if (vsTimerInterval) clearInterval(vsTimerInterval);
-    if (vsTimerEnabled) {
+    if (vsTimerEnabled && (!isOnline || isHost)) {
         vsTimerInterval = setInterval(() => {
-            if (currentState === STATES.PLAYING_VS) {
+            if (currentState === STATES.PLAYING_VS && !gameOver) {
                 vsTimeRemaining--;
                 if (vsTimeRemaining <= 0) gameOver = true;
             }
@@ -728,7 +966,7 @@ function spawnZombieCoop() {
     zombies.push(z); zombiesSpawned++;
 }
 
-function handleShootingCoop(player, score, shootKey, isLeftPlayer) {
+function handleShootingCoop(player, score, shootKey) {
     let weapon = getWeaponStats(score);
     player.maxAmmo = weapon.maxAmmo;
 
@@ -741,7 +979,9 @@ function handleShootingCoop(player, score, shootKey, isLeftPlayer) {
     if (player.shootCooldown > 0) player.shootCooldown--;
     if (player.recoil > 0) player.recoil--;
 
-    if (keys[shootKey] && player.shootCooldown === 0) {
+    let isTriggered = keys[shootKey] || (isOnline && !isHost && (keys['KeyW'] || keys['ArrowUp']));
+
+    if (isTriggered && player.shootCooldown === 0) {
         if (player.ammo <= 0) { player.isReloading = true; return; }
         player.ammo--; player.shootCooldown = weapon.cd;
         player.recoil = 5;
@@ -912,39 +1152,48 @@ function updateCoop() {
         return;
     }
 
-    if (!p1Coop.grabbedByHunter) {
-        if (keys['KeyA'] && p1Coop.x > houseCoop.x + houseCoop.wallThick) { p1Coop.x -= p1Coop.speed; p1Coop.facing = -1; p1Coop.animFrame++; }
-        if (keys['KeyD'] && (p1Coop.x + p1Coop.w + p1Coop.speed) < houseCoop.x + houseCoop.w - houseCoop.wallThick) { p1Coop.x += p1Coop.speed; p1Coop.facing = 1; p1Coop.animFrame++; }
-        handleShootingCoop(p1Coop, scoreP1, 'KeyW', true);
+    if (!isOnline || isHost) {
+        if (!p1Coop.grabbedByHunter) {
+            if ((keys['KeyA'] || (isOnline && !isHost && keys['ArrowLeft'])) && p1Coop.x > houseCoop.x + houseCoop.wallThick) { p1Coop.x -= p1Coop.speed; p1Coop.facing = -1; p1Coop.animFrame++; }
+            if ((keys['KeyD'] || (isOnline && !isHost && keys['ArrowRight'])) && (p1Coop.x + p1Coop.w + p1Coop.speed) < houseCoop.x + houseCoop.w - houseCoop.wallThick) { p1Coop.x += p1Coop.speed; p1Coop.facing = 1; p1Coop.animFrame++; }
+            handleShootingCoop(p1Coop, scoreP1, 'KeyW');
 
-        if (keys['KeyS'] && p1Coop.x <= houseCoop.x + 40 && leftWindow.hp < leftWindow.maxHp) {
-            leftWindow.hp += 0.04; if (leftWindow.hp > leftWindow.maxHp) leftWindow.hp = leftWindow.maxHp;
-            createParticles(leftWindow.x + 10, leftWindow.y + 40, '#f1c40f', 1);
+            if (keys['KeyS'] && p1Coop.x <= houseCoop.x + 40 && leftWindow.hp < leftWindow.maxHp) {
+                leftWindow.hp += 0.04; if (leftWindow.hp > leftWindow.maxHp) leftWindow.hp = leftWindow.maxHp;
+                createParticles(leftWindow.x + 10, leftWindow.y + 40, '#f1c40f', 1);
+            }
+        } else if (p1Coop.escapeProgress >= 100) {
+            p1Coop.grabbedByHunter = false; p1Coop.escapeProgress = 0;
+            zombies = zombies.filter(z => !(z.type === 'hunter' && z.pinningPlayer === p1Coop));
         }
-    } else if (p1Coop.escapeProgress >= 100) {
-        p1Coop.grabbedByHunter = false; p1Coop.escapeProgress = 0;
-        zombies = zombies.filter(z => !(z.type === 'hunter' && z.pinningPlayer === p1Coop));
     }
 
-    if (!p2Coop.grabbedByHunter) {
-        if (keys['ArrowLeft'] && p2Coop.x > houseCoop.x + houseCoop.wallThick) { p2Coop.x -= p2Coop.speed; p2Coop.facing = -1; p2Coop.animFrame++; }
-        if (keys['ArrowRight'] && p2Coop.x < houseCoop.x + houseCoop.w - houseCoop.wallThick - p2Coop.w) { p2Coop.x += p2Coop.speed; p2Coop.facing = 1; p2Coop.animFrame++; }
-        handleShootingCoop(p2Coop, scoreP2, 'ArrowUp', false);
+    if (!isOnline || !isHost) {
+        if (!p2Coop.grabbedByHunter) {
+            let leftKey = isOnline ? (keys['KeyA'] || keys['ArrowLeft']) : keys['ArrowLeft'];
+            let rightKey = isOnline ? (keys['KeyD'] || keys['ArrowRight']) : keys['ArrowRight'];
+            let shootKey = isOnline ? 'KeyW' : 'ArrowUp';
+            let repairKey = isOnline ? 'KeyS' : 'ArrowDown';
 
-        if (keys['ArrowDown'] && p2Coop.x >= houseCoop.x + houseCoop.w - 60 && rightWindow.hp < rightWindow.maxHp) {
-            rightWindow.hp += 0.04; if (rightWindow.hp > rightWindow.maxHp) rightWindow.hp = rightWindow.maxHp;
-            createParticles(rightWindow.x, rightWindow.y + 40, '#f1c40f', 1);
+            if (leftKey && p2Coop.x > houseCoop.x + houseCoop.wallThick) { p2Coop.x -= p2Coop.speed; p2Coop.facing = -1; p2Coop.animFrame++; }
+            if (rightKey && p2Coop.x < houseCoop.x + houseCoop.w - houseCoop.wallThick - p2Coop.w) { p2Coop.x += p2Coop.speed; p2Coop.facing = 1; p2Coop.animFrame++; }
+            handleShootingCoop(p2Coop, scoreP2, shootKey);
+
+            if (keys[repairKey] && p2Coop.x >= houseCoop.x + houseCoop.w - 60 && rightWindow.hp < rightWindow.maxHp) {
+                rightWindow.hp += 0.04; if (rightWindow.hp > rightWindow.maxHp) rightWindow.hp = rightWindow.maxHp;
+                createParticles(rightWindow.x, rightWindow.y + 40, '#f1c40f', 1);
+            }
+        } else if (p2Coop.escapeProgress >= 100) {
+            p2Coop.grabbedByHunter = false; p2Coop.escapeProgress = 0;
+            zombies = zombies.filter(z => !(z.type === 'hunter' && z.pinningPlayer === p2Coop));
         }
-    } else if (p2Coop.escapeProgress >= 100) {
-        p2Coop.grabbedByHunter = false; p2Coop.escapeProgress = 0;
-        zombies = zombies.filter(z => !(z.type === 'hunter' && z.pinningPlayer === p2Coop));
     }
 
     if (supplyCrate.active) {
         let p1Near = (p1Coop.x + p1Coop.w >= centerTableCoop.x - 20 && p1Coop.x <= centerTableCoop.x + centerTableCoop.w + 20);
         let p2Near = (p2Coop.x + p2Coop.w >= centerTableCoop.x - 20 && p2Coop.x <= centerTableCoop.x + centerTableCoop.w + 20);
 
-        if ((keys['KeyS'] && p1Near) || (keys['ArrowDown'] && p2Near)) {
+        if ((keys['KeyS'] && p1Near) || ((keys['ArrowDown'] || keys['KeyS']) && p2Near)) {
             supplyCrate.progress++;
             createParticles(supplyCrate.x + 15, supplyCrate.y + 10, '#2ecc71', 1);
             if (supplyCrate.progress >= supplyCrate.openTime) {
@@ -956,115 +1205,117 @@ function updateCoop() {
         }
     }
 
-    spawnTimer++;
-    if (spawnTimer > Math.max(10, 50 - wave * 3) && zombiesSpawned < zombiesToSpawn) { 
-        spawnZombieCoop(); 
-        spawnTimer = 0; 
-    }
+    if (!isOnline || isHost) {
+        spawnTimer++;
+        if (spawnTimer > Math.max(10, 50 - wave * 3) && zombiesSpawned < zombiesToSpawn) { 
+            spawnZombieCoop(); 
+            spawnTimer = 0; 
+        }
 
-    if (zombiesSpawned >= zombiesToSpawn && zombies.length === 0) {
-        completedWaveNumber = wave; showWaveBanner = true; waveBannerTimer = 0;
-        wave++; 
-        zombiesSpawned = 0; 
-        zombiesToSpawn = Math.floor(12 * Math.pow(2, wave - 1));
-        
-        if (wave % 3 === 0) supplyCrate.active = true;
-    }
+        if (zombiesSpawned >= zombiesToSpawn && zombies.length === 0) {
+            completedWaveNumber = wave; showWaveBanner = true; waveBannerTimer = 0;
+            wave++; 
+            zombiesSpawned = 0; 
+            zombiesToSpawn = Math.floor(12 * Math.pow(2, wave - 1));
+            
+            if (wave % 3 === 0) supplyCrate.active = true;
+        }
 
-    for (let i = bullets.length - 1; i >= 0; i--) {
-        let b = bullets[i]; b.x += b.vx; b.y += b.vy;
-        let bHeight = b.h || 6;
-        let hit = false;
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let b = bullets[i]; b.x += b.vx; b.y += b.vy;
+            let bHeight = b.h || 6;
+            let hit = false;
 
-        for (let j = zombies.length - 1; j >= 0; j--) {
-            let z = zombies[j];
-            if (b.x > z.x && b.x < z.x + z.w && (b.y + bHeight) >= z.y && b.y <= z.y + z.h + 8) {
-                z.hp -= b.dmg; 
-                createParticles(b.x, b.y, '#e74c3c', 6, 'blood');
-                bullets.splice(i, 1); hit = true;
-                if (z.hp <= 0) {
-                    if (z.pinningPlayer) z.pinningPlayer.grabbedByHunter = false;
-                    createParticles(z.x + z.w/2, z.y + z.h/2, z.color, 12, 'blood');
-                    
-                    if (z.type === 'boomer') {
-                        createParticles(z.x + z.w/2, z.y + z.h/2, '#f39c12', 25);
-                        if (z.side === 'left') leftWindow.hp -= 1.5; else rightWindow.hp -= 1.5;
+            for (let j = zombies.length - 1; j >= 0; j--) {
+                let z = zombies[j];
+                if (b.x > z.x && b.x < z.x + z.w && (b.y + bHeight) >= z.y && b.y <= z.y + z.h + 8) {
+                    z.hp -= b.dmg; 
+                    createParticles(b.x, b.y, '#e74c3c', 6, 'blood');
+                    bullets.splice(i, 1); hit = true;
+                    if (z.hp <= 0) {
+                        if (z.pinningPlayer) z.pinningPlayer.grabbedByHunter = false;
+                        createParticles(z.x + z.w/2, z.y + z.h/2, z.color, 12, 'blood');
+                        
+                        if (z.type === 'boomer') {
+                            createParticles(z.x + z.w/2, z.y + z.h/2, '#f39c12', 25);
+                            if (z.side === 'left') leftWindow.hp -= 1.5; else rightWindow.hp -= 1.5;
+                        }
+
+                        if (b.owner === p1Coop) scoreP1 += (z.type === 'tank' ? 6 : 3); else scoreP2 += (z.type === 'tank' ? 6 : 3);
+                        zombies.splice(j, 1);
                     }
-
-                    if (b.owner === p1Coop) scoreP1 += (z.type === 'tank' ? 6 : 3); else scoreP2 += (z.type === 'tank' ? 6 : 3);
-                    zombies.splice(j, 1);
+                    break;
                 }
-                break;
             }
-        }
-        if (!hit && (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height)) bullets.splice(i, 1);
-    }
-
-    for (let i = 0; i < zombies.length; i++) {
-        let z = zombies[i];
-        z.animFrame++;
-
-        if (z.pinningPlayer) {
-            z.attackTimer++;
-            if (z.attackTimer >= 30) {
-                z.pinningPlayer.hp -= 8;
-                createParticles(z.pinningPlayer.x + 10, z.pinningPlayer.y + 10, '#e74c3c', 6, 'blood');
-                z.attackTimer = 0;
-            }
-            continue;
+            if (!hit && (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height)) bullets.splice(i, 1);
         }
 
-        let targetWindow = z.side === 'left' ? leftWindow : rightWindow;
-        let targetPlayer = z.side === 'left' ? p1Coop : p2Coop;
+        for (let i = 0; i < zombies.length; i++) {
+            let z = zombies[i];
+            z.animFrame++;
 
-        if (targetWindow.hp > 0) {
-            if (z.type === 'flyer' || z.type === 'hunter') {
-                let distToWindow = z.side === 'left' ? (targetWindow.x - z.x) : (z.x - targetWindow.x);
-                if (Math.abs(distToWindow) > 15) {
-                    z.x += z.side === 'left' ? z.speed : -z.speed;
+            if (z.pinningPlayer) {
+                z.attackTimer++;
+                if (z.attackTimer >= 30) {
+                    z.pinningPlayer.hp -= 8;
+                    createParticles(z.pinningPlayer.x + 10, z.pinningPlayer.y + 10, '#e74c3c', 6, 'blood');
+                    z.attackTimer = 0;
+                }
+                continue;
+            }
+
+            let targetWindow = z.side === 'left' ? leftWindow : rightWindow;
+            let targetPlayer = z.side === 'left' ? p1Coop : p2Coop;
+
+            if (targetWindow.hp > 0) {
+                if (z.type === 'flyer' || z.type === 'hunter') {
+                    let distToWindow = z.side === 'left' ? (targetWindow.x - z.x) : (z.x - targetWindow.x);
+                    if (Math.abs(distToWindow) > 15) {
+                        z.x += z.side === 'left' ? z.speed : -z.speed;
+                    } else {
+                        z.attackTimer++;
+                        if (z.attackTimer >= 30) {
+                            targetWindow.hp -= z.damage;
+                            createParticles(targetWindow.x + 5, targetWindow.y + 30, '#e67e22', 10);
+                            z.attackTimer = 0;
+                        }
+                    }
                 } else {
-                    z.attackTimer++;
-                    if (z.attackTimer >= 30) {
-                        targetWindow.hp -= z.damage;
-                        createParticles(targetWindow.x + 5, targetWindow.y + 30, '#e67e22', 10);
-                        z.attackTimer = 0;
+                    let distToWindow = z.side === 'left' ? (targetWindow.x - (z.x + z.w)) : (z.x - (targetWindow.x + targetWindow.w));
+                    if (distToWindow > 0) z.x += z.side === 'left' ? z.speed : -z.speed;
+                    else {
+                        z.attackTimer++;
+                        if (z.attackTimer >= 40) { targetWindow.hp -= z.damage; createParticles(targetWindow.x, z.y + 20, '#e67e22', 8); z.attackTimer = 0; }
                     }
                 }
             } else {
-                let distToWindow = z.side === 'left' ? (targetWindow.x - (z.x + z.w)) : (z.x - (targetWindow.x + targetWindow.w));
-                if (distToWindow > 0) z.x += z.side === 'left' ? z.speed : -z.speed;
-                else {
-                    z.attackTimer++;
-                    if (z.attackTimer >= 40) { targetWindow.hp -= z.damage; createParticles(targetWindow.x, z.y + 20, '#e67e22', 8); z.attackTimer = 0; }
-                }
-            }
-        } else {
-            let targetX = targetPlayer.x;
-            let distanceX = targetX - z.x;
+                let targetX = targetPlayer.x;
+                let distanceX = targetX - z.x;
 
-            if (z.type === 'flyer') z.y += (targetPlayer.y - z.y) * 0.05;
+                if (z.type === 'flyer') z.y += (targetPlayer.y - z.y) * 0.05;
 
-            if (Math.abs(distanceX) > 10) {
-                z.x += Math.sign(distanceX) * z.speed;
-            } else {
-                if (z.type === 'hunter') {
-                    targetPlayer.grabbedByHunter = true;
-                    targetPlayer.escapeProgress = 0;
-                    z.pinningPlayer = targetPlayer;
-                    z.x = targetPlayer.x;
+                if (Math.abs(distanceX) > 10) {
+                    z.x += Math.sign(distanceX) * z.speed;
                 } else {
-                    z.attackTimer++;
-                    if (z.attackTimer >= 40) {
-                        targetPlayer.hp -= (5 + z.damage);
-                        createParticles(targetPlayer.x + 10, targetPlayer.y + 10, '#e74c3c', 8, 'blood');
-                        z.attackTimer = 0;
+                    if (z.type === 'hunter') {
+                        targetPlayer.grabbedByHunter = true;
+                        targetPlayer.escapeProgress = 0;
+                        z.pinningPlayer = targetPlayer;
+                        z.x = targetPlayer.x;
+                    } else {
+                        z.attackTimer++;
+                        if (z.attackTimer >= 40) {
+                            targetPlayer.hp -= (5 + z.damage);
+                            createParticles(targetPlayer.x + 10, targetPlayer.y + 10, '#e74c3c', 8, 'blood');
+                            z.attackTimer = 0;
+                        }
                     }
                 }
             }
         }
-    }
 
-    if (p1Coop.hp <= 0 || p2Coop.hp <= 0) gameOver = true;
+        if (p1Coop.hp <= 0 || p2Coop.hp <= 0) gameOver = true;
+    }
 }
 
 function drawWallPaintings(ctx) {
@@ -1202,6 +1453,10 @@ function drawCoop() {
     ctx.fillText(`OLEADA ${wave}`, canvas.width / 2, 40);
     ctx.fillStyle = '#fff'; ctx.font = '13px Segoe UI';
     ctx.fillText(`Zombies: ${zombies.length + (zombiesToSpawn - zombiesSpawned)}`, canvas.width / 2, 60);
+    if (isOnline) {
+        ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 12px Segoe UI';
+        ctx.fillText(`🌐 MODO ONLINE (${isHost ? 'HOST' : 'CLIENTE'})`, canvas.width / 2, 80);
+    }
     ctx.textAlign = 'left';
 
     if (showWaveBanner) {
@@ -1274,158 +1529,163 @@ function takeDamage(player, amount) {
 function updateVS() {
     if (gameOver) return;
 
-    // Cambiar de Mapa cada 120 Segundos (7200 frames a 60fps)
-    mapSwitchTimer++;
-    if (mapSwitchTimer >= 7200) {
-        mapSwitchTimer = 0;
-        currentMapIndex = (currentMapIndex + 1) % MAPS.length;
-        mapBannerTimer = 180; // Mostrar letrero durante 3 seg
-    }
-
-    if (mapBannerTimer > 0) mapBannerTimer--;
-
-    handleVSPlayerMovement(p1VS, 'KeyA', 'KeyD', 'KeyW', 'KeyS');
-    handleVSPlayerMovement(p2VS, 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown');
-
-    handleVSWeaponShoot(p1VS, 'Space');
-    handleVSWeaponShoot(p2VS, 'Enter');
-
-    if (p1VS.blockCooldown > 0) p1VS.blockCooldown--;
-    if (p2VS.blockCooldown > 0) p2VS.blockCooldown--;
-
-    vsLootTimer++;
-    if (vsLootTimer > 360) {
-        spawnVSLoot();
-        vsLootTimer = 0;
-    }
-
-    for (let i = blocks.length - 1; i >= 0; i--) {
-        let blk = blocks[i];
-        blk.life--;
-        if (blk.life <= 0) {
-            createParticles(blk.x + 16, blk.y + 16, '#f39c12', 6);
-            blocks.splice(i, 1);
+    if (!isOnline || isHost) {
+        mapSwitchTimer++;
+        if (mapSwitchTimer >= 7200) {
+            mapSwitchTimer = 0;
+            currentMapIndex = (currentMapIndex + 1) % MAPS.length;
+            mapBannerTimer = 180;
         }
-    }
 
-    for (let i = grenades.length - 1; i >= 0; i--) {
-        let g = grenades[i];
-        g.x += g.vx;
-        g.y += g.vy;
-        g.vy += 0.35; 
-        g.timer--;
+        if (mapBannerTimer > 0) mapBannerTimer--;
 
-        if (g.y >= 395) { g.y = 395; g.vx *= 0.7; }
+        handleVSPlayerMovement(p1VS, 'KeyA', 'KeyD', 'KeyW', 'KeyS');
+        let p2Left = isOnline ? 'KeyA' : 'ArrowLeft';
+        let p2Right = isOnline ? 'KeyD' : 'ArrowRight';
+        let p2Up = isOnline ? 'KeyW' : 'ArrowUp';
+        let p2Down = isOnline ? 'KeyS' : 'ArrowDown';
+        handleVSPlayerMovement(p2VS, p2Left, p2Right, p2Up, p2Down);
 
-        if (g.timer <= 0) {
-            createParticles(g.x, g.y, '#e74c3c', 25, 'explosion');
-            createParticles(g.x, g.y, '#f1c40f', 15, 'explosion');
+        handleVSWeaponShoot(p1VS, 'Space');
+        handleVSWeaponShoot(p2VS, isOnline ? 'Space' : 'Enter');
+
+        if (p1VS.blockCooldown > 0) p1VS.blockCooldown--;
+        if (p2VS.blockCooldown > 0) p2VS.blockCooldown--;
+
+        vsLootTimer++;
+        if (vsLootTimer > 360) {
+            spawnVSLoot();
+            vsLootTimer = 0;
+        }
+
+        for (let i = blocks.length - 1; i >= 0; i--) {
+            let blk = blocks[i];
+            blk.life--;
+            if (blk.life <= 0) {
+                createParticles(blk.x + 16, blk.y + 16, '#f39c12', 6);
+                blocks.splice(i, 1);
+            }
+        }
+
+        for (let i = grenades.length - 1; i >= 0; i--) {
+            let g = grenades[i];
+            g.x += g.vx;
+            g.y += g.vy;
+            g.vy += 0.35; 
+            g.timer--;
+
+            if (g.y >= 395) { g.y = 395; g.vx *= 0.7; }
+
+            if (g.timer <= 0) {
+                createParticles(g.x, g.y, '#e74c3c', 25, 'explosion');
+                createParticles(g.x, g.y, '#f1c40f', 15, 'explosion');
+
+                [p1VS, p2VS].forEach(p => {
+                    let dist = Math.hypot(p.x + p.w / 2 - g.x, p.y + p.h / 2 - g.y);
+                    if (dist < 75) {
+                        takeDamage(p, Math.floor((1 - dist / 75) * 50));
+                        if (p.hp <= 0) handleVSKill(g.owner, p);
+                    }
+                });
+
+                for (let j = blocks.length - 1; j >= 0; j--) {
+                    let b = blocks[j];
+                    let dist = Math.hypot(b.x + b.w / 2 - g.x, b.y + b.h / 2 - g.y);
+                    if (dist < 85) blocks.splice(j, 1);
+                }
+
+                grenades.splice(i, 1);
+            }
+        }
+
+        for (let i = vsLootCrates.length - 1; i >= 0; i--) {
+            let crate = vsLootCrates[i];
+            crate.life--;
 
             [p1VS, p2VS].forEach(p => {
-                let dist = Math.hypot(p.x + p.w / 2 - g.x, p.y + p.h / 2 - g.y);
-                if (dist < 75) {
-                    takeDamage(p, Math.floor((1 - dist / 75) * 50));
-                    if (p.hp <= 0) handleVSKill(g.owner, p);
+                if (p.x + p.w > crate.x && p.x < crate.x + crate.w && p.y + p.h > crate.y && p.y < crate.y + crate.h) {
+                    if (crate.type === 'MEDIKIT') {
+                        p.hp = Math.min(p.maxHp, p.hp + 40);
+                        createParticles(crate.x + 12, crate.y + 12, '#2ecc71', 12);
+                    } else if (crate.type === 'ARMOR') {
+                        p.armor = Math.min(p.maxArmor, p.armor + 50);
+                        createParticles(crate.x + 12, crate.y + 12, '#3498db', 12);
+                    } else if (crate.type === 'GRENADE') {
+                        p.grenadesCount += 2;
+                        createParticles(crate.x + 12, crate.y + 12, '#e67e22', 10);
+                    } else {
+                        if (crate.type === 'WEAPON_SHOTGUN') p.weapon = 'ESCOPETA';
+                        else if (crate.type === 'WEAPON_UZI') p.weapon = 'UZI';
+                        else if (crate.type === 'WEAPON_AK') p.weapon = 'DOBLE PISTOLA';
+                        let wStats = getWeaponStats(p.weapon);
+                        p.ammo = wStats.maxAmmo;
+                        p.maxAmmo = wStats.maxAmmo;
+                        createParticles(crate.x + 12, crate.y + 12, '#f1c40f', 12);
+                    }
+                    vsLootCrates.splice(i, 1);
                 }
             });
 
-            for (let j = blocks.length - 1; j >= 0; j--) {
-                let b = blocks[j];
-                let dist = Math.hypot(b.x + b.w / 2 - g.x, b.y + b.h / 2 - g.y);
-                if (dist < 85) blocks.splice(j, 1);
-            }
-
-            grenades.splice(i, 1);
+            if (crate.life <= 0 && vsLootCrates[i]) vsLootCrates.splice(i, 1);
         }
-    }
 
-    for (let i = vsLootCrates.length - 1; i >= 0; i--) {
-        let crate = vsLootCrates[i];
-        crate.life--;
+        let activeMap = MAPS[currentMapIndex];
 
         [p1VS, p2VS].forEach(p => {
-            if (p.x + p.w > crate.x && p.x < crate.x + crate.w && p.y + p.h > crate.y && p.y < crate.y + crate.h) {
-                if (crate.type === 'MEDIKIT') {
-                    p.hp = Math.min(p.maxHp, p.hp + 40);
-                    createParticles(crate.x + 12, crate.y + 12, '#2ecc71', 12);
-                } else if (crate.type === 'ARMOR') {
-                    p.armor = Math.min(p.maxArmor, p.armor + 50);
-                    createParticles(crate.x + 12, crate.y + 12, '#3498db', 12);
-                } else if (crate.type === 'GRENADE') {
-                    p.grenadesCount += 2;
-                    createParticles(crate.x + 12, crate.y + 12, '#e67e22', 10);
-                } else {
-                    if (crate.type === 'WEAPON_SHOTGUN') p.weapon = 'ESCOPETA';
-                    else if (crate.type === 'WEAPON_UZI') p.weapon = 'UZI';
-                    else if (crate.type === 'WEAPON_AK') p.weapon = 'DOBLE PISTOLA';
-                    let wStats = getWeaponStats(p.weapon);
-                    p.ammo = wStats.maxAmmo;
-                    p.maxAmmo = wStats.maxAmmo;
-                    createParticles(crate.x + 12, crate.y + 12, '#f1c40f', 12);
-                }
-                vsLootCrates.splice(i, 1);
+            if (!p.onLadder) {
+                p.vy += 0.48;
+                p.y += p.vy;
+            }
+            p.x += p.vx;
+
+            if (p.x < 0) p.x = 0;
+            if (p.x + p.w > canvas.width) p.x = canvas.width - p.w;
+
+            if (!p.onLadder) {
+                p.isGrounded = false;
+
+                activeMap.platforms.forEach(plat => {
+                    if (p.x + p.w > plat.x && p.x < plat.x + plat.w) {
+                        if (p.y + p.h >= plat.y && p.y + p.h <= plat.y + 15 && p.vy >= 0) {
+                            p.y = plat.y - p.h;
+                            p.vy = 0;
+                            p.isGrounded = true;
+                        }
+                    }
+                });
+
+                checkBlockCollisions(p);
             }
         });
 
-        if (crate.life <= 0 && vsLootCrates[i]) vsLootCrates.splice(i, 1);
-    }
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let b = bullets[i];
+            b.x += b.vx;
+            b.y += (b.vy || 0);
+            let hit = false;
 
-    let activeMap = MAPS[currentMapIndex];
-
-    [p1VS, p2VS].forEach(p => {
-        if (!p.onLadder) {
-            p.vy += 0.48; // Gravedad pulida
-            p.y += p.vy;
-        }
-        p.x += p.vx;
-
-        if (p.x < 0) p.x = 0;
-        if (p.x + p.w > canvas.width) p.x = canvas.width - p.w;
-
-        if (!p.onLadder) {
-            p.isGrounded = false;
-
-            activeMap.platforms.forEach(plat => {
-                if (p.x + p.w > plat.x && p.x < plat.x + plat.w) {
-                    if (p.y + p.h >= plat.y && p.y + p.h <= plat.y + 15 && p.vy >= 0) {
-                        p.y = plat.y - p.h;
-                        p.vy = 0;
-                        p.isGrounded = true;
-                    }
+            for (let j = blocks.length - 1; j >= 0; j--) {
+                let blk = blocks[j];
+                if (b.x > blk.x && b.x < blk.x + blk.w && b.y > blk.y && b.y < blk.y + blk.h) {
+                    blk.hp--; createParticles(b.x, b.y, '#f39c12', 4); bullets.splice(i, 1); hit = true;
+                    if (blk.hp <= 0) blocks.splice(j, 1); break;
                 }
-            });
-
-            checkBlockCollisions(p);
-        }
-    });
-
-    for (let i = bullets.length - 1; i >= 0; i--) {
-        let b = bullets[i];
-        b.x += b.vx;
-        b.y += (b.vy || 0);
-        let hit = false;
-
-        for (let j = blocks.length - 1; j >= 0; j--) {
-            let blk = blocks[j];
-            if (b.x > blk.x && b.x < blk.x + blk.w && b.y > blk.y && b.y < blk.y + blk.h) {
-                blk.hp--; createParticles(b.x, b.y, '#f39c12', 4); bullets.splice(i, 1); hit = true;
-                if (blk.hp <= 0) blocks.splice(j, 1); break;
             }
-        }
-        if (hit) continue;
+            if (hit) continue;
 
-        let target = b.owner === p1VS ? p2VS : p1VS;
-        if (b.x > target.x && b.x < target.x + target.w && b.y > target.y && b.y < target.y + target.h) {
-            takeDamage(target, b.dmg || 12);
-            createParticles(b.x, b.y, target.color, 6, 'blood');
-            bullets.splice(i, 1);
+            let target = b.owner === p1VS ? p2VS : p1VS;
+            if (b.x > target.x && b.x < target.x + target.w && b.y > target.y && b.y < target.y + target.h) {
+                takeDamage(target, b.dmg || 12);
+                createParticles(b.x, b.y, target.color, 6, 'blood');
+                bullets.splice(i, 1);
 
-            if (target.hp <= 0) {
-                handleVSKill(b.owner, target);
+                if (target.hp <= 0) {
+                    handleVSKill(b.owner, target);
+                }
+                continue;
             }
-            continue;
+            if (b.x < 0 || b.x > canvas.width) bullets.splice(i, 1);
         }
-        if (b.x < 0 || b.x > canvas.width) bullets.splice(i, 1);
     }
 }
 
@@ -1496,17 +1756,14 @@ function handleVSPlayerMovement(p, keyLeft, keyRight, keyUp, keyDown) {
 
 function drawVSMapBackground(ctx, map) {
     if (map.bgType === 'IKEA') {
-        // Fondo IKEA Infinito
         ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
         
-        // Estanterías Infinitas al fondo
         ctx.fillStyle = '#1e293b';
         for (let x = 0; x < canvas.width; x += 110) {
             ctx.fillRect(x + 10, 40, 90, 370);
             ctx.fillStyle = '#334155';
             for (let y = 80; y < 380; y += 60) {
                 ctx.fillRect(x + 15, y, 80, 8);
-                // Cajas de productos IKEA
                 ctx.fillStyle = (x + y) % 120 === 0 ? '#f59e0b' : '#2563eb';
                 ctx.fillRect(x + 25, y - 22, 25, 22);
                 ctx.fillRect(x + 55, y - 18, 20, 18);
@@ -1514,35 +1771,29 @@ function drawVSMapBackground(ctx, map) {
             }
             ctx.fillStyle = '#1e293b';
         }
-        // Letreros amarillos IKEA estilo centro comercial
         ctx.fillStyle = '#fbbf24'; ctx.fillRect(360, 20, 180, 35);
         ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 20px Segoe UI'; ctx.textAlign = 'center';
         ctx.fillText('IKEA MARKET', 450, 45); ctx.textAlign = 'left';
 
     } else if (map.bgType === 'WINDOWS_XP') {
-        // Fondo Windows XP / Bliss
         let grad = ctx.createLinearGradient(0, 0, 0, 300);
         grad.addColorStop(0, '#0078d7'); grad.addColorStop(1, '#87ceeb');
         ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Nubes suaves XP
         ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
         ctx.beginPath(); ctx.arc(150, 70, 30, 0, Math.PI * 2); ctx.arc(180, 60, 40, 0, Math.PI * 2); ctx.arc(220, 70, 30, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(650, 90, 35, 0, Math.PI * 2); ctx.arc(690, 80, 45, 0, Math.PI * 2); ctx.arc(730, 90, 35, 0, Math.PI * 2); ctx.fill();
 
-        // Colinas Verdes
         ctx.fillStyle = '#4ca64c';
         ctx.beginPath(); ctx.ellipse(250, 430, 400, 200, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#3e8e41';
         ctx.beginPath(); ctx.ellipse(700, 440, 380, 190, 0, 0, Math.PI * 2); ctx.fill();
 
     } else if (map.bgType === 'ANIME_HIGH_SCHOOL') {
-        // Liceo Anime
         let grad = ctx.createLinearGradient(0, 0, 0, 480);
         grad.addColorStop(0, '#ffdde1'); grad.addColorStop(1, '#ee9ca7');
         ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Edificio escolar anime de fondo
         ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
         ctx.fillRect(150, 100, 600, 310);
         ctx.fillStyle = 'rgba(238, 156, 167, 0.5)';
@@ -1552,13 +1803,11 @@ function drawVSMapBackground(ctx, map) {
             }
         }
 
-        // Árboles de Azalea / Sakura en los laterales
         ctx.fillStyle = '#5c3d2e'; ctx.fillRect(20, 180, 25, 230); ctx.fillRect(850, 180, 25, 230);
         ctx.fillStyle = '#ffb7c5';
         ctx.beginPath(); ctx.arc(32, 160, 65, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(862, 160, 65, 0, Math.PI * 2); ctx.fill();
 
-        // Animación de Pétalos Cayendo
         ctx.fillStyle = '#ff69b4';
         mapPetals.forEach(pt => {
             pt.x += pt.vx; pt.y += pt.vy;
@@ -1570,14 +1819,12 @@ function drawVSMapBackground(ctx, map) {
         });
     }
 
-    // Dibujar Plataformas
     map.platforms.forEach((p, idx) => {
         ctx.fillStyle = idx === 0 ? '#1f2937' : '#374151';
         ctx.fillRect(p.x, p.y, p.w, p.h);
         ctx.fillStyle = '#66fcf1'; ctx.fillRect(p.x, p.y, p.w, 3);
     });
 
-    // Dibujar Escaleras
     map.ladders.forEach(lad => {
         ctx.fillStyle = '#f39c12'; ctx.fillRect(lad.x, lad.y, 5, lad.h);
         ctx.fillRect(lad.x + lad.w - 5, lad.y, 5, lad.h);
@@ -1660,15 +1907,20 @@ function drawVS() {
         ctx.fillStyle = '#f1c40f'; ctx.font = 'bold 18px Segoe UI'; ctx.textAlign = 'center';
         let mins = Math.floor(vsTimeRemaining / 60).toString().padStart(2, '0');
         let secs = (vsTimeRemaining % 60).toString().padStart(2, '0');
-        ctx.fillText(`⏱️ ${mins}:${secs}`, canvas.width / 2, 445); ctx.textAlign = 'left';
+        ctx.fillText(`⏱️ ${mins}:${secs}`, canvas.width / 2, 445);
+        
+        if (isOnline) {
+            ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 11px Segoe UI';
+            ctx.fillText(`🌐 MODO ONLINE (${isHost ? 'HOST' : 'CLIENTE'})`, canvas.width / 2, 465);
+        }
+        ctx.textAlign = 'left';
     }
 
-    // Banner de Notificación de Cambio de Mapa
     if (mapBannerTimer > 0) {
         ctx.fillStyle = 'rgba(11, 12, 16, 0.8)';
         ctx.fillRect(0, 180, canvas.width, 70);
         ctx.fillStyle = '#66fcf1'; ctx.font = 'bold 26px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText(`🗺️ CAMBIO DE MAPA: ${activeMap.name}`, canvas.width / 2, 224);
+        ctx.fillText(`MAPA: ${activeMap.name}`, canvas.width / 2, 224);
         ctx.textAlign = 'left';
     }
 
@@ -1691,6 +1943,10 @@ function mainLoop() {
         if (p.gravity) p.vy += p.gravity;
         p.life--;
         if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (isOnline) {
+        sendOnlineUpdates();
     }
 
     if (currentState === STATES.PLAYING_COOP) {
